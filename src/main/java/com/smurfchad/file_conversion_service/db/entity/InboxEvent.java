@@ -25,7 +25,4 @@ public class InboxEvent {
     @Column(name = "path", nullable = false)
     private String path;
 
-    @Column(name = "is_done")
-    private Boolean isDone = false;
-
 }

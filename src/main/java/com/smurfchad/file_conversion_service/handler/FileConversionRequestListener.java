@@ -9,17 +9,20 @@ import com.smurfchad.core.event.FileConversionEvent;
 import com.smurfchad.file_conversion_service.service.FileConversionService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Component
-@KafkaListener(topics = "file-conversion")
+@KafkaListener(topics = "file-conversion-request", groupId = "file-conversion")
 @RequiredArgsConstructor
-public class FileConversionEventListener {
+@Slf4j 
+public class FileConversionRequestListener {
 
-    private FileConversionService fileConversionService;
+    private final FileConversionService fileConversionService;
 
     @KafkaHandler
     public void handleFileConversionEvent(FileConversionEvent fileConversionEvent) {
-        fileConversionService.convert(fileConversionEvent.getIdEvent(), fileConversionEvent.getPath());
+        fileConversionService.convert(fileConversionEvent.getIdEvent(), fileConversionEvent.getUrl());
+        log.info("--------------ADD EVENT---------------");
     }
 
 }

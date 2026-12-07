@@ -5,6 +5,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.URI;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -16,6 +17,8 @@ import com.smurfchad.file_conversion_service.service.converter.Converter;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
+import io.minio.StatObjectArgs;
+import io.minio.StatObjectResponse;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -28,12 +31,12 @@ public class FileConversionService {
 
     private final InboxEventRepository inboxEventRepository;
     private final MinioClient minioClient;
-    private final Converter converter;
+    private final List<Converter> converters;
 
     @Transactional
     public void convert(UUID id, String url) {
         if (inboxEventRepository.existsById(id)) {
-            log.info("event {} is already done", id);
+            log.info("-------------------------EVENT {} IS ALREADY DONE----------------------------------", id);
             return;
         }
 
@@ -53,13 +56,31 @@ public class FileConversionService {
         )) {
             fileBytes = minioStream.readAllBytes();
         } catch (Exception e) {
-            throw new RuntimeException();
+            throw new RuntimeException(e);
         }
+        StatObjectResponse stat;
+        try {
+            stat = minioClient.statObject(
+                    StatObjectArgs.builder()
+                            .bucket(bucket)
+                            .object(fileName)
+                            .build());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
         byte[] fileBytesPDF;
+        String contentType = stat.contentType();
+        Converter converter = converters.stream()
+                .filter(x -> x.supports(contentType, fileName))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException(
+                        String.format("-----------------Конвертер не найден для contentType='%s', fileName='%s'", contentType,
+                                fileName)));
         try {
             fileBytesPDF = converter.convert(fileBytes);
         } catch (Exception e) {
-            throw new RuntimeException();
+            throw new RuntimeException(e);
         }
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(fileBytesPDF)) {
             minioClient.putObject(
@@ -70,13 +91,14 @@ public class FileConversionService {
                             .contentType("application/pdf")
                             .build());
         } catch (Exception e) {
-            throw new RuntimeException();
+            throw new RuntimeException(e);
         }
-        
+
         InboxEvent inboxEvent = new InboxEvent();
         inboxEvent.setId(id);
         inboxEvent.setPath(url);
         inboxEventRepository.save(inboxEvent);
+        log.info("------------------------EVENT {} IN INBOX TABLE----------------------------", id);
     }
 
 }

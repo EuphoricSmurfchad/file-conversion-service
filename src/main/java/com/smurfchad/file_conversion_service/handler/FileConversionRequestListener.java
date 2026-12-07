@@ -21,8 +21,8 @@ public class FileConversionRequestListener {
 
     @KafkaHandler
     public void handleFileConversionEvent(FileConversionEvent fileConversionEvent) {
+        log.info("----------------------------HANDLE EVENT----------------------------------");
         fileConversionService.convert(fileConversionEvent.getIdEvent(), fileConversionEvent.getUrl());
-        log.info("--------------ADD EVENT---------------");
     }
 
 }

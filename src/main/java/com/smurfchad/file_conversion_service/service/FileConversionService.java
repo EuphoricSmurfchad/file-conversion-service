@@ -8,6 +8,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
+import org.apache.tika.Tika;
 import org.springframework.stereotype.Service;
 
 import com.smurfchad.file_conversion_service.db.entity.InboxEvent;
@@ -17,8 +18,6 @@ import com.smurfchad.file_conversion_service.service.converter.Converter;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
-import io.minio.StatObjectArgs;
-import io.minio.StatObjectResponse;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -32,13 +31,12 @@ public class FileConversionService {
     private final InboxEventRepository inboxEventRepository;
     private final MinioClient minioClient;
     private final List<Converter> converters;
+    private final Tika tika = new Tika();
 
-    @Transactional
+
     public void convert(UUID id, String url) {
-        if (inboxEventRepository.existsById(id)) {
-            log.info("-------------------------EVENT {} IS ALREADY DONE----------------------------------", id);
-            return;
-        }
+
+        checkInbox(id);
 
         URI uri = URI.create(url);
         String path = uri.getPath().replaceFirst("^/", "");
@@ -58,31 +56,48 @@ public class FileConversionService {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        StatObjectResponse stat;
-        try {
-            stat = minioClient.statObject(
-                    StatObjectArgs.builder()
-                            .bucket(bucket)
-                            .object(fileName)
-                            .build());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-
+        String contentType = tika.detect(fileBytes, fileName);
         byte[] fileBytesPDF;
-        String contentType = stat.contentType();
         Converter converter = converters.stream()
-                .filter(x -> x.supports(contentType, fileName))
+                .filter(x -> x.supports(contentType))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException(
-                        String.format("-----------------Конвертер не найден для contentType='%s', fileName='%s'", contentType,
-                                fileName)));
+                .orElseThrow(RuntimeException::new);
         try {
             fileBytesPDF = converter.convert(fileBytes);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(fileBytesPDF)) {
+
+        try {
+            putBytesAndWriteInbox(id, url, fileBytesPDF, bucket, newFileName);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+
+    }
+    
+    @Transactional
+    private void checkInbox(UUID id) {
+        if (inboxEventRepository.existsById(id)) {
+            log.info("-------------------------EVENT {} IS ALREADY DONE----------------------------------", id);
+            return;
+        }
+    }
+    
+    @Transactional
+    private void putBytesAndWriteInbox(UUID id, String url, byte[] fileBytesPDF, String bucket, String newFileName) throws Exception{
+        putBytes(fileBytesPDF, bucket, newFileName);
+        InboxEvent inboxEvent = new InboxEvent();
+        inboxEvent.setId(id);
+        inboxEvent.setPath(url);
+        inboxEventRepository.save(inboxEvent);
+        log.info("------------------------EVENT {} IN INBOX TABLE----------------------------", id);
+
+    }
+
+    private void putBytes(byte[] fileBytesPDF, String bucket, String newFileName) throws Exception {
+         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(fileBytesPDF)) {
             minioClient.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucket)
@@ -90,15 +105,7 @@ public class FileConversionService {
                             .stream(inputStream, fileBytesPDF.length, -1)
                             .contentType("application/pdf")
                             .build());
-        } catch (Exception e) {
-            throw new RuntimeException(e);
         }
-
-        InboxEvent inboxEvent = new InboxEvent();
-        inboxEvent.setId(id);
-        inboxEvent.setPath(url);
-        inboxEventRepository.save(inboxEvent);
-        log.info("------------------------EVENT {} IN INBOX TABLE----------------------------", id);
     }
 
 }

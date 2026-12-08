@@ -33,16 +33,8 @@ public class ConverterJpgPng implements Converter {
     }
 
     @Override
-    public boolean supports(String contentType, String fileName) {
-        if (contentType != null && SUPPORTED_TYPES.contains(contentType.toLowerCase())) {
-            return true;
-        }
-        if (fileName != null) {
-            String lower = fileName.toLowerCase();
-            return lower.endsWith(".jpg") || lower.endsWith(".jpeg")
-                    || lower.endsWith(".png");
-        }
-        return false;
+    public boolean supports(String contentType) {
+        return contentType != null && SUPPORTED_TYPES.contains(contentType.toLowerCase());
     }
 
 }

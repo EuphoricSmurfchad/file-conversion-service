@@ -6,6 +6,6 @@ public interface Converter {
 
     byte[] convert(byte[] src) throws IOException;
 
-    boolean supports(String contentType, String fileName);
+    boolean supports(String contentType);
 
 }

@@ -33,11 +33,8 @@ public class ConverterTxt implements Converter {
     }
 
     @Override
-    public boolean supports(String contentType, String fileName) {
-        if (contentType != null && contentType.toLowerCase().startsWith("text/plain")) {
-            return true;
-        }
-        return fileName != null && fileName.toLowerCase().endsWith(".txt");
+    public boolean supports(String contentType) {
+        return contentType != null && contentType.toLowerCase().startsWith("text/plain");
     }
 
 }

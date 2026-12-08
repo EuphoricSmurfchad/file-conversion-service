@@ -34,9 +34,9 @@ public class FileConversionService {
     private final Tika tika = new Tika();
 
 
-    public void convert(UUID id, String url) {
+    public void convert(UUID inboxId, UUID eventId, String url) {
 
-        checkInbox(id);
+        checkInbox(inboxId);
 
         URI uri = URI.create(url);
         String path = uri.getPath().replaceFirst("^/", "");
@@ -67,9 +67,8 @@ public class FileConversionService {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-
         try {
-            putBytesAndWriteInbox(id, url, fileBytesPDF, bucket, newFileName);
+            putBytesAndWriteInbox(inboxId, eventId, url, fileBytesPDF, bucket, newFileName);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -78,21 +77,22 @@ public class FileConversionService {
     }
     
     @Transactional
-    private void checkInbox(UUID id) {
-        if (inboxEventRepository.existsById(id)) {
-            log.info("-------------------------EVENT {} IS ALREADY DONE----------------------------------", id);
+    private void checkInbox(UUID inboxId) {
+        if (inboxEventRepository.existsById(inboxId)) {
+            log.info("-------------------------EVENT {} IS ALREADY DONE----------------------------------", inboxId);
             return;
         }
     }
     
     @Transactional
-    private void putBytesAndWriteInbox(UUID id, String url, byte[] fileBytesPDF, String bucket, String newFileName) throws Exception{
+    private void putBytesAndWriteInbox(UUID inboxId, UUID eventId, String url, byte[] fileBytesPDF, String bucket, String newFileName) throws Exception{
         putBytes(fileBytesPDF, bucket, newFileName);
         InboxEvent inboxEvent = new InboxEvent();
-        inboxEvent.setId(id);
-        inboxEvent.setPath(url);
+        inboxEvent.setInboxId(inboxId);
+        inboxEvent.setEventId(eventId);
+        inboxEvent.setUrl(url);
         inboxEventRepository.save(inboxEvent);
-        log.info("------------------------EVENT {} IN INBOX TABLE----------------------------", id);
+        log.info("------------------------EVENT {} IN INBOX TABLE----------------------------", inboxId);
 
     }
 

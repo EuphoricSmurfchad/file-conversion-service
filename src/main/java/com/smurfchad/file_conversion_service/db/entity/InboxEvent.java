@@ -19,10 +19,13 @@ import lombok.Setter;
 public class InboxEvent {
 
     @Id
-    @Column(name = "id", unique = true, nullable = false)
-    private UUID id;
+    @Column(name = "inbox_id", unique = true, nullable = false)
+    private UUID inboxId;
 
-    @Column(name = "path", nullable = false)
-    private String path;
+    @Column(name = "event_id", nullable = true)
+    private UUID eventId;
+
+    @Column(name = "url", nullable = false)
+    private String url;
 
 }

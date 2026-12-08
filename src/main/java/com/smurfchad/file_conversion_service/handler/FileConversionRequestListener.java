@@ -22,7 +22,7 @@ public class FileConversionRequestListener {
     @KafkaHandler
     public void handleFileConversionEvent(FileConversionEvent fileConversionEvent) {
         log.info("----------------------------HANDLE EVENT----------------------------------");
-        fileConversionService.convert(fileConversionEvent.getIdEvent(), fileConversionEvent.getUrl());
+        fileConversionService.convert(fileConversionEvent.inboxId(), fileConversionEvent.eventId(), fileConversionEvent.url());
     }
 
 }

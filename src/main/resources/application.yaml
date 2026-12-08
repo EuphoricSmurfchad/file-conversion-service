@@ -14,6 +14,15 @@ spring:
         spring.json.value.default.type: com.smurfchad.core.event.FileConversionEvent
         spring.json.use.type.headers: false
         spring.json.trusted.packages: "com.smurfchad.core.event"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false
+
+        
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/my_db}

@@ -1,5 +1,6 @@
 package com.smurfchad.file_conversion_service.db.entity;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -29,4 +30,7 @@ public class OutboxEvent {
 
     @Column(name = "is_success", nullable = false)
     private boolean isSuccess;
+
+    @Column(name = "published_at")
+    private LocalDateTime publishedAt;
 }

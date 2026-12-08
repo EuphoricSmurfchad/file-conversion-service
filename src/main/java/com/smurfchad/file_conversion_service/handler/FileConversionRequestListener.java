@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Component
-@KafkaListener(topics = KafkaConfig.FILE_CONVERSION_REQUEST_TOPIC, groupId = "file-conversion")
+@KafkaListener(topics = KafkaConfig.FILE_CONVERSION_REQUEST_TOPIC, groupId = "${spring.kafka.consumer.group-id}")
 @RequiredArgsConstructor
 @Slf4j
 public class FileConversionRequestListener {

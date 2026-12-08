@@ -12,9 +12,12 @@ import org.springframework.kafka.config.TopicBuilder;
 @Configuration
 public class KafkaConfig {
 
+    public static final String FILE_CONVERSION_REQUEST_TOPIC = "file-conversion-request";
+    public static final String FILE_CONVERSION_RESPONSE_TOPIC = "file-conversion-response";
+
     @Bean
     public NewTopic fileConversionRequestTopic() {
-        return TopicBuilder.name("file-conversion-request")
+        return TopicBuilder.name(FILE_CONVERSION_REQUEST_TOPIC)
                 .partitions(3)
                 .replicas(3)
                 .config(TopicConfig.RETENTION_MS_CONFIG, "86400000")
@@ -24,7 +27,7 @@ public class KafkaConfig {
 
     @Bean
     public NewTopic fileConversionResponseTopic() {
-        return TopicBuilder.name("file-conversion-response")
+        return TopicBuilder.name(FILE_CONVERSION_RESPONSE_TOPIC)
                 .partitions(3)
                 .replicas(3)
                 .config(TopicConfig.RETENTION_MS_CONFIG, "86400000")

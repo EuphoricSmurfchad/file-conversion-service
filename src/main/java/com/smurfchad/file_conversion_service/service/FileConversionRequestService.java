@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.net.URI;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.apache.tika.Tika;
@@ -26,24 +27,25 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class FileConversionService {
+public class FileConversionRequestService {
 
     private final InboxEventRepository inboxEventRepository;
     private final MinioClient minioClient;
     private final List<Converter> converters;
     private final Tika tika = new Tika();
 
+    public Optional<String> convert(UUID inboxId, UUID eventId, String url) {
 
-    public void convert(UUID inboxId, UUID eventId, String url) {
-
-        checkInbox(inboxId);
+        if (inboxEventRepository.existsById(inboxId)) {
+            return Optional.empty();
+        }
 
         URI uri = URI.create(url);
         String path = uri.getPath().replaceFirst("^/", "");
         String[] parts = path.split("/");
         String bucket = parts[1];
         String fileName = parts[2];
-        String newFileName = fileName.replaceFirst("\\.[^.]+$", "") + ".pdf";
+        String newFileName = fileName.replaceFirst("\\.[^.]+$", ".pdf");
         byte[] fileBytes;
         try (InputStream minioStream = minioClient.getObject(
                 GetObjectArgs.builder()
@@ -73,31 +75,24 @@ public class FileConversionService {
             throw new RuntimeException(e);
         }
 
+        return Optional.of(url.replaceFirst("\\.[^./]+$", ".pdf"));
+    }
 
-    }
-    
     @Transactional
-    private void checkInbox(UUID inboxId) {
-        if (inboxEventRepository.existsById(inboxId)) {
-            log.info("-------------------------EVENT {} IS ALREADY DONE----------------------------------", inboxId);
-            return;
-        }
-    }
-    
-    @Transactional
-    private void putBytesAndWriteInbox(UUID inboxId, UUID eventId, String url, byte[] fileBytesPDF, String bucket, String newFileName) throws Exception{
+    private void putBytesAndWriteInbox(UUID inboxId, UUID eventId, String url, byte[] fileBytesPDF, String bucket,
+            String newFileName) throws Exception {
         putBytes(fileBytesPDF, bucket, newFileName);
         InboxEvent inboxEvent = new InboxEvent();
         inboxEvent.setInboxId(inboxId);
         inboxEvent.setEventId(eventId);
         inboxEvent.setUrl(url);
         inboxEventRepository.save(inboxEvent);
-        log.info("------------------------EVENT {} IN INBOX TABLE----------------------------", inboxId);
+        log.info("Event {} in inbox table", eventId);
 
     }
 
     private void putBytes(byte[] fileBytesPDF, String bucket, String newFileName) throws Exception {
-         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(fileBytesPDF)) {
+        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(fileBytesPDF)) {
             minioClient.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucket)

@@ -11,9 +11,9 @@ spring:
       properties:
         spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
-        spring.json.value.default.type: com.smurfchad.core.event.FileConversionEvent
+        spring.json.value.default.type: com.smurfchad.file_conversion_service.event.FileConversionEvent
         spring.json.use.type.headers: false
-        spring.json.trusted.packages: "com.smurfchad.core.event"
+        spring.json.trusted.packages:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -51,3 +51,7 @@ app:
     topics:
       file-conversion-request: "file-conversion-request"
       file-conversion-response: "file-conversion-response"
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/

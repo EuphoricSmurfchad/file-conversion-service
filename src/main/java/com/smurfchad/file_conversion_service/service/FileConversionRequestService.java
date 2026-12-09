@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.apache.tika.Tika;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import com.smurfchad.file_conversion_service.db.entity.InboxEvent;
@@ -24,12 +25,11 @@ import io.minio.PutObjectArgs;
 import io.minio.RemoveObjectArgs;
 
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
+
 import lombok.extern.slf4j.Slf4j;
 
 @Service
 @Slf4j
-@RequiredArgsConstructor
 public class FileConversionRequestService {
 
     private final InboxEventRepository inboxEventRepository;
@@ -37,6 +37,18 @@ public class FileConversionRequestService {
     private final List<Converter> converters;
     private final Tika tika = new Tika();
     private final FileConversionRequestService fileConversionRequestService;
+
+    public FileConversionRequestService(
+        InboxEventRepository inboxEventRepository,
+        MinioClient minioClient,
+        List<Converter> converters,
+        @Lazy FileConversionRequestService fileConversionRequestService
+    ){
+        this.inboxEventRepository = inboxEventRepository;
+        this.minioClient = minioClient;
+        this.converters = converters;
+        this.fileConversionRequestService = fileConversionRequestService;
+    }
 
     public Optional<String> convert(UUID eventId, String url) {
 
@@ -120,6 +132,6 @@ public class FileConversionRequestService {
                             .contentType("application/pdf")
                             .build());
         }
-    }
 
+    }
 }

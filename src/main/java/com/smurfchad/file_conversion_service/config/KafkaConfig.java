@@ -12,8 +12,8 @@ import org.springframework.kafka.config.TopicBuilder;
 @Configuration
 public class KafkaConfig {
 
-    public static final String FILE_CONVERSION_REQUEST_TOPIC = "file-conversion-request";
-    public static final String FILE_CONVERSION_RESPONSE_TOPIC = "file-conversion-response";
+    public static final String FILE_CONVERSION_REQUEST_TOPIC = "${app.kafka.topics.file-conversion-request}";
+    public static final String FILE_CONVERSION_RESPONSE_TOPIC = "${app.kafka.topics.file-conversion-response}";
 
     @Bean
     public NewTopic fileConversionRequestTopic() {

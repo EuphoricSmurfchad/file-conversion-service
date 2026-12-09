@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.smurfchad.core.event.FileConversionFailEvent;
 import com.smurfchad.core.event.FileConversionSuccessEvent;
+import com.smurfchad.file_conversion_service.db.entity.EventStatus;
 import com.smurfchad.file_conversion_service.db.entity.OutboxEvent;
 import com.smurfchad.file_conversion_service.db.repository.OutboxEventRepository;
 import com.smurfchad.file_conversion_service.producer.FileConversionResponseProducer;
@@ -26,18 +27,20 @@ public class FileConversionResponseService {
     private final OutboxEventRepository repository;
 
     @Transactional
-    public void send(UUID eventId, String url, boolean isSuccess) {
+    public void send(UUID eventId, String url, EventStatus eventStatus) {
         OutboxEvent outboxEvent = new OutboxEvent();
         outboxEvent.setOutboxId(UUID.randomUUID());
         outboxEvent.setEventId(eventId);
         outboxEvent.setUrl(url);
-        outboxEvent.setSuccess(isSuccess);
+        outboxEvent.setEventStatus(eventStatus);
+        outboxEvent.setCreatedAt(LocalDateTime.now());
         repository.save(outboxEvent);
     }
 
     @Scheduled(fixedDelay = 5000)
     @Transactional
     public void processOutboxEvents() {
+        log.info("Scheduling method");
         List<OutboxEvent> events = repository.findUnpublishedEvents();
         if (events.isEmpty()) {
             return;
@@ -47,11 +50,10 @@ public class FileConversionResponseService {
                 .peek(event -> event.setPublishedAt(LocalDateTime.now()))
                 .toList();
         repository.saveAll(processedEvents);
-        log.info("--------------------------Scheduling method-------------------------------------");
     }
 
     private void dispatchEvent(OutboxEvent event) {
-        if (event.isSuccess()) {
+        if (event.getEventStatus().equals(EventStatus.SUCCESS)) {
             producer.send(new FileConversionSuccessEvent(
                     event.getOutboxId(),
                     event.getEventId(),

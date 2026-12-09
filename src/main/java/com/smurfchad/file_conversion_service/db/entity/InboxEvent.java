@@ -1,5 +1,6 @@
 package com.smurfchad.file_conversion_service.db.entity;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -18,14 +19,14 @@ import lombok.Setter;
 @Setter
 public class InboxEvent {
 
-    @Id
-    @Column(name = "inbox_id", unique = true, nullable = false)
-    private UUID inboxId;
-
-    @Column(name = "event_id", nullable = true)
+    @Id 
+    @Column(name = "event_id",unique = true, nullable = true)
     private UUID eventId;
 
     @Column(name = "url", nullable = false)
     private String url;
+
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
 
 }

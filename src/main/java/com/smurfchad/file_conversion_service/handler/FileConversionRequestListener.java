@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import com.smurfchad.core.event.FileConversionEvent;
 
 import com.smurfchad.file_conversion_service.config.KafkaConfig;
-
+import com.smurfchad.file_conversion_service.db.entity.EventStatus;
 import com.smurfchad.file_conversion_service.service.FileConversionRequestService;
 import com.smurfchad.file_conversion_service.service.FileConversionResponseService;
 
@@ -31,7 +31,6 @@ public class FileConversionRequestListener {
 
         try {
             Optional<String> convertedUrl = fileConversionRequestService.convert(
-                    fileConversionEvent.inboxId(),
                     fileConversionEvent.eventId(),
                     fileConversionEvent.url());
 
@@ -43,14 +42,14 @@ public class FileConversionRequestListener {
             fileConversionResponseService.send(
                     fileConversionEvent.eventId(),
                     convertedUrl.get(),
-                    true);
+                    EventStatus.SUCCESS);
         } catch (Exception e) {
             log.error("Failed to convert file for event {}", fileConversionEvent.eventId(), e);
 
             fileConversionResponseService.send(
                     fileConversionEvent.eventId(),
                     fileConversionEvent.url(),
-                    false);
+                    EventStatus.FAIL);
         }
     }
 

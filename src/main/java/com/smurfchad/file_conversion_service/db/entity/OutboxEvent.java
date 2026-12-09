@@ -7,6 +7,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,8 +29,11 @@ public class OutboxEvent {
     @Column(name = "url", nullable = false)
     private String url;
 
-    @Column(name = "is_success", nullable = false)
-    private boolean isSuccess;
+    @Column(name = "event_status", nullable = false)
+    private EventStatus eventStatus;
+
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 
     @Column(name = "published_at")
     private LocalDateTime publishedAt;

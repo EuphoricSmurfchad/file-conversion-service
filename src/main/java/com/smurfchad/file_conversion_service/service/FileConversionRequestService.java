@@ -1,10 +1,12 @@
 package com.smurfchad.file_conversion_service.service;
 
 import java.io.ByteArrayInputStream;
-
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-
+import java.security.InvalidKeyException;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,7 +21,12 @@ import com.smurfchad.file_conversion_service.service.converter.Converter;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
-
+import io.minio.errors.ErrorResponseException;
+import io.minio.errors.InsufficientDataException;
+import io.minio.errors.InternalException;
+import io.minio.errors.InvalidResponseException;
+import io.minio.errors.ServerException;
+import io.minio.errors.XmlParserException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,10 +40,11 @@ public class FileConversionRequestService {
     private final MinioClient minioClient;
     private final List<Converter> converters;
     private final Tika tika = new Tika();
+    private final FileConversionRequestService fileConversionRequestService;
 
-    public Optional<String> convert(UUID inboxId, UUID eventId, String url) {
+    public Optional<String> convert(UUID eventId, String url) {
 
-        if (inboxEventRepository.existsById(inboxId)) {
+        if (inboxEventRepository.existsById(eventId)) {
             return Optional.empty();
         }
 
@@ -55,7 +63,8 @@ public class FileConversionRequestService {
 
         )) {
             fileBytes = minioStream.readAllBytes();
-        } catch (Exception e) {
+        } catch (IOException | InvalidKeyException | ErrorResponseException | InsufficientDataException | InternalException | InvalidResponseException | NoSuchAlgorithmException | ServerException | XmlParserException | IllegalArgumentException e) {
+            log.error("Не удалось прочитать файл", e);
             throw new RuntimeException(e);
         }
         String contentType = tika.detect(fileBytes, fileName);
@@ -63,15 +72,19 @@ public class FileConversionRequestService {
         Converter converter = converters.stream()
                 .filter(x -> x.supports(contentType))
                 .findFirst()
-                .orElseThrow(RuntimeException::new);
+                .orElseThrow(() -> new UnsupportedOperationException("Данный тип файла не поддерживается"));
         try {
             fileBytesPDF = converter.convert(fileBytes);
         } catch (Exception e) {
+            log.error("Не удалось конвертировать в PDF", e);
             throw new RuntimeException(e);
         }
         try {
-            putBytesAndWriteInbox(inboxId, eventId, url, fileBytesPDF, bucket, newFileName);
+            fileConversionRequestService.putBytesAndWriteInbox(eventId, url, fileBytesPDF, bucket, newFileName);
         } catch (Exception e) {
+            log.error("Не удалось сохранить файл", e);
+            fileBytesPDF = null;
+            fileBytes = null;
             throw new RuntimeException(e);
         }
 
@@ -79,13 +92,13 @@ public class FileConversionRequestService {
     }
 
     @Transactional
-    private void putBytesAndWriteInbox(UUID inboxId, UUID eventId, String url, byte[] fileBytesPDF, String bucket,
+    public void putBytesAndWriteInbox(UUID eventId, String url, byte[] fileBytesPDF, String bucket,
             String newFileName) throws Exception {
         putBytes(fileBytesPDF, bucket, newFileName);
         InboxEvent inboxEvent = new InboxEvent();
-        inboxEvent.setInboxId(inboxId);
         inboxEvent.setEventId(eventId);
         inboxEvent.setUrl(url);
+        inboxEvent.setCreatedAt(LocalDateTime.now());
         inboxEventRepository.save(inboxEvent);
         log.info("Event {} in inbox table", eventId);
 

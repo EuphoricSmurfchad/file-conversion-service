@@ -45,3 +45,9 @@ minio:
 
 server:
   port: 0
+
+app:
+  kafka:
+    topics:
+      file-conversion-request: "file-conversion-request"
+      file-conversion-response: "file-conversion-response"

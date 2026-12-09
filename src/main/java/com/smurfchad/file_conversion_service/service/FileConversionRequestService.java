@@ -21,6 +21,7 @@ import com.smurfchad.file_conversion_service.service.converter.Converter;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
 import io.minio.errors.ErrorResponseException;
 import io.minio.errors.InsufficientDataException;
 import io.minio.errors.InternalException;
@@ -44,16 +45,19 @@ public class FileConversionRequestService {
 
     public Optional<String> convert(UUID eventId, String url) {
 
-        if (inboxEventRepository.existsById(eventId)) {
+        if (inboxEventRepository.existsByEventId(eventId)) {
             return Optional.empty();
         }
 
         URI uri = URI.create(url);
         String path = uri.getPath().replaceFirst("^/", "");
         String[] parts = path.split("/");
+        if (parts.length < 3 ) {
+            throw new IllegalArgumentException("Неправильная ссылка");
+        }
         String bucket = parts[1];
         String fileName = parts[2];
-        String newFileName = fileName.replaceFirst("\\.[^.]+$", ".pdf");
+        String newFileName = fileName.replaceFirst("\\.[^.]+$", "") + ".pdf";
         byte[] fileBytes;
         try (InputStream minioStream = minioClient.getObject(
                 GetObjectArgs.builder()
@@ -63,7 +67,9 @@ public class FileConversionRequestService {
 
         )) {
             fileBytes = minioStream.readAllBytes();
-        } catch (IOException | InvalidKeyException | ErrorResponseException | InsufficientDataException | InternalException | InvalidResponseException | NoSuchAlgorithmException | ServerException | XmlParserException | IllegalArgumentException e) {
+        } catch (IOException | InvalidKeyException | ErrorResponseException | InsufficientDataException
+                | InternalException | InvalidResponseException | NoSuchAlgorithmException | ServerException
+                | XmlParserException | IllegalArgumentException e) {
             log.error("Не удалось прочитать файл", e);
             throw new RuntimeException(e);
         }
@@ -83,12 +89,21 @@ public class FileConversionRequestService {
             fileConversionRequestService.putBytesAndWriteInbox(eventId, url, fileBytesPDF, bucket, newFileName);
         } catch (Exception e) {
             log.error("Не удалось сохранить файл", e);
-            fileBytesPDF = null;
-            fileBytes = null;
+            try {
+                minioClient.removeObject(
+                        RemoveObjectArgs.builder()
+                                .bucket(bucket)
+                                .object(fileName)
+                                .build());
+            } catch (InvalidKeyException | ErrorResponseException | InsufficientDataException | InternalException
+                    | InvalidResponseException | NoSuchAlgorithmException | ServerException | XmlParserException
+                    | IllegalArgumentException | IOException e1) {
+                log.error("Не удалось удалить файл", e1);
+            }
             throw new RuntimeException(e);
         }
 
-        return Optional.of(url.replaceFirst("\\.[^./]+$", ".pdf"));
+        return Optional.of(url.replaceFirst("\\.[^./]+$", "") + ".pdf");
     }
 
     @Transactional

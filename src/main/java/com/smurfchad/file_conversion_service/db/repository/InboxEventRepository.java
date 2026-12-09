@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import com.smurfchad.file_conversion_service.db.entity.InboxEvent;
 
 @Repository 
-public interface InboxEventRepository extends JpaRepository<InboxEvent, UUID> {
+public interface InboxEventRepository extends JpaRepository<InboxEvent, Long> {
 
+    boolean existsByEventId(UUID eventId);
 }

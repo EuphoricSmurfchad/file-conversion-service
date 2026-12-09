@@ -7,9 +7,9 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
-import com.smurfchad.core.event.FileConversionFailEvent;
-import com.smurfchad.core.event.FileConversionSuccessEvent;
 import com.smurfchad.file_conversion_service.config.KafkaConfig;
+import com.smurfchad.file_conversion_service.event.FileConversionFailEvent;
+import com.smurfchad.file_conversion_service.event.FileConversionSuccessEvent;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -7,11 +7,11 @@ import java.util.UUID;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import com.smurfchad.core.event.FileConversionFailEvent;
-import com.smurfchad.core.event.FileConversionSuccessEvent;
 import com.smurfchad.file_conversion_service.db.entity.EventStatus;
 import com.smurfchad.file_conversion_service.db.entity.OutboxEvent;
 import com.smurfchad.file_conversion_service.db.repository.OutboxEventRepository;
+import com.smurfchad.file_conversion_service.event.FileConversionFailEvent;
+import com.smurfchad.file_conversion_service.event.FileConversionSuccessEvent;
 import com.smurfchad.file_conversion_service.producer.FileConversionResponseProducer;
 
 import jakarta.transaction.Transactional;

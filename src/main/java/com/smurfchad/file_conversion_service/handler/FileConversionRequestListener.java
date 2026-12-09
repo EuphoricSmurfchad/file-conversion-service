@@ -6,10 +6,9 @@ import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-import com.smurfchad.core.event.FileConversionEvent;
-
 import com.smurfchad.file_conversion_service.config.KafkaConfig;
 import com.smurfchad.file_conversion_service.db.entity.EventStatus;
+import com.smurfchad.file_conversion_service.event.FileConversionEvent;
 import com.smurfchad.file_conversion_service.service.FileConversionRequestService;
 import com.smurfchad.file_conversion_service.service.FileConversionResponseService;
 

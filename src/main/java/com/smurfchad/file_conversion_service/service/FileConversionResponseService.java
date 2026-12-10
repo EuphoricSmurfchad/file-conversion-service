@@ -61,8 +61,7 @@ public class FileConversionResponseService {
         } else {
             producer.send(new FileConversionFailEvent(
                     event.getOutboxId(),
-                    event.getEventId(),
-                    event.getUrl()));
+                    event.getEventId()));
         }
     }
 

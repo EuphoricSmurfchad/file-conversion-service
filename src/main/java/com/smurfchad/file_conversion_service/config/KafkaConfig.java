@@ -3,7 +3,7 @@ package com.smurfchad.file_conversion_service.config;
 import org.apache.kafka.clients.admin.NewTopic;
 
 import org.apache.kafka.common.config.TopicConfig;
-
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,11 +13,11 @@ import org.springframework.kafka.config.TopicBuilder;
 public class KafkaConfig {
 
     public static final String FILE_CONVERSION_REQUEST_TOPIC = "${app.kafka.topics.file-conversion-request}";
-    public static final String FILE_CONVERSION_RESPONSE_TOPIC = "${app.kafka.topics.file-conversion-response}";
+    public static final String FILE_CONVERSION_RESPONSE_TOPIC ="${app.kafka.topics.file-conversion-response}";
 
     @Bean
-    public NewTopic fileConversionRequestTopic() {
-        return TopicBuilder.name(FILE_CONVERSION_REQUEST_TOPIC)
+    public NewTopic fileConversionRequestTopic(@Value(FILE_CONVERSION_REQUEST_TOPIC) String topicName) {
+        return TopicBuilder.name(topicName)
                 .partitions(3)
                 .replicas(3)
                 .config(TopicConfig.RETENTION_MS_CONFIG, "86400000")
@@ -26,8 +26,8 @@ public class KafkaConfig {
     }
 
     @Bean
-    public NewTopic fileConversionResponseTopic() {
-        return TopicBuilder.name(FILE_CONVERSION_RESPONSE_TOPIC)
+    public NewTopic fileConversionResponseTopic(@Value(FILE_CONVERSION_RESPONSE_TOPIC) String topicName) {
+        return TopicBuilder.name(topicName)
                 .partitions(3)
                 .replicas(3)
                 .config(TopicConfig.RETENTION_MS_CONFIG, "86400000")

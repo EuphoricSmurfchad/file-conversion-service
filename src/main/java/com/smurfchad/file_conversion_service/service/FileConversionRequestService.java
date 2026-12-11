@@ -73,68 +73,54 @@ public class FileConversionRequestService {
             fileBytes = minioStream.readAllBytes();
         } catch (Exception e) {
             log.error("Не удалось прочитать файл", e);
-            try {
-                minioClient.removeObject(
-                        RemoveObjectArgs.builder()
-                                .bucket(bucket)
-                                .object(newFileName)
-                                .build());
-                minioClient.removeBucket(
-                        RemoveBucketArgs.builder()
-                                .bucket(bucket)
-                                .build());
-            } catch (Exception e1) {
-                log.error("Не удалось удалить файл", e1);
-            }
+            cleanup(bucket, fileName, newFileName);
             throw new StorageException(e);
         }
         String contentType = tika.detect(fileBytes, fileName);
         byte[] fileBytesPDF;
-        Converter converter = converters.stream()
-                .filter(x -> x.supports(contentType))
-                .findFirst()
-                .orElseThrow(() -> new UnsupportedOperationException("Данный тип файла не поддерживается"));
         try {
+            Converter converter = converters.stream()
+                    .filter(x -> x.supports(contentType))
+                    .findFirst()
+                    .orElseThrow(() -> new UnsupportedOperationException("Данный тип файла не поддерживается"));
             fileBytesPDF = converter.convert(fileBytes);
         } catch (Exception e) {
 
             log.error("Не удалось конвертировать в PDF", e);
-            try {
-                minioClient.removeObject(
-                        RemoveObjectArgs.builder()
-                                .bucket(bucket)
-                                .object(newFileName)
-                                .build());
-                minioClient.removeBucket(
-                        RemoveBucketArgs.builder()
-                                .bucket(bucket)
-                                .build());
-            } catch (Exception e1) {
-                log.error("Не удалось удалить файл", e1);
-            }
+            cleanup(bucket, fileName, newFileName);
             throw new StorageException(e);
         }
         try {
             fileConversionRequestService.putBytesAndWriteInbox(eventId, url, fileBytesPDF, bucket, newFileName);
         } catch (Exception e) {
             log.error("Не удалось сохранить файл", e);
-            try {
-                minioClient.removeObject(
-                        RemoveObjectArgs.builder()
-                                .bucket(bucket)
-                                .object(newFileName)
-                                .build());
-                minioClient.removeBucket(
-                        RemoveBucketArgs.builder()
-                                .bucket(bucket)
-                                .build());
-            } catch (Exception e1) {
-                log.error("Не удалось удалить файл", e1);
-            }
+            cleanup(bucket, fileName, newFileName);
             throw new StorageException(e);
         }
 
         return Optional.of(url.replaceFirst("\\.[^./]+$", "") + ".pdf");
+    }
+
+    private void cleanup(String bucket, String... objects) {
+        for (String object : objects) {
+            try {
+                minioClient.removeObject(
+                        RemoveObjectArgs.builder()
+                                .bucket(bucket)
+                                .object(object)
+                                .build());
+            } catch (Exception e) {
+                log.error("Не удалось удалить объект {}/{}", bucket, object, e);
+            }
+        }
+        try {
+            minioClient.removeBucket(
+                    RemoveBucketArgs.builder()
+                            .bucket(bucket)
+                            .build());
+        } catch (Exception e) {
+            log.error("Не удалось удалить бакет {}", bucket, e);
+        }
     }
 
     @Transactional

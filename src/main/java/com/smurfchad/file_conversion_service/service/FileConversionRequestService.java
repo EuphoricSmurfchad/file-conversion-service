@@ -22,6 +22,7 @@ import com.smurfchad.file_conversion_service.service.converter.Converter;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
+import io.minio.RemoveBucketArgs;
 import io.minio.RemoveObjectArgs;
 
 import jakarta.transaction.Transactional;
@@ -39,11 +40,10 @@ public class FileConversionRequestService {
     private final FileConversionRequestService fileConversionRequestService;
 
     public FileConversionRequestService(
-        InboxEventRepository inboxEventRepository,
-        MinioClient minioClient,
-        List<Converter> converters,
-        @Lazy FileConversionRequestService fileConversionRequestService
-    ){
+            InboxEventRepository inboxEventRepository,
+            MinioClient minioClient,
+            List<Converter> converters,
+            @Lazy FileConversionRequestService fileConversionRequestService) {
         this.inboxEventRepository = inboxEventRepository;
         this.minioClient = minioClient;
         this.converters = converters;
@@ -59,11 +59,8 @@ public class FileConversionRequestService {
         URI uri = URI.create(url);
         String path = uri.getPath().replaceFirst("^/", "");
         String[] parts = path.split("/");
-        if (parts.length < 3) {
-            throw new IllegalArgumentException("Неправильная ссылка");
-        }
-        String bucket = parts[1];
-        String fileName = parts[2];
+        String bucket = parts[0];
+        String fileName = parts[1];
         String newFileName = fileName.replaceFirst("\\.[^.]+$", "") + ".pdf";
         byte[] fileBytes;
         try (InputStream minioStream = minioClient.getObject(
@@ -76,6 +73,19 @@ public class FileConversionRequestService {
             fileBytes = minioStream.readAllBytes();
         } catch (Exception e) {
             log.error("Не удалось прочитать файл", e);
+            try {
+                minioClient.removeObject(
+                        RemoveObjectArgs.builder()
+                                .bucket(bucket)
+                                .object(newFileName)
+                                .build());
+                minioClient.removeBucket(
+                        RemoveBucketArgs.builder()
+                                .bucket(bucket)
+                                .build());
+            } catch (Exception e1) {
+                log.error("Не удалось удалить файл", e1);
+            }
             throw new StorageException(e);
         }
         String contentType = tika.detect(fileBytes, fileName);
@@ -87,7 +97,21 @@ public class FileConversionRequestService {
         try {
             fileBytesPDF = converter.convert(fileBytes);
         } catch (Exception e) {
+
             log.error("Не удалось конвертировать в PDF", e);
+            try {
+                minioClient.removeObject(
+                        RemoveObjectArgs.builder()
+                                .bucket(bucket)
+                                .object(newFileName)
+                                .build());
+                minioClient.removeBucket(
+                        RemoveBucketArgs.builder()
+                                .bucket(bucket)
+                                .build());
+            } catch (Exception e1) {
+                log.error("Не удалось удалить файл", e1);
+            }
             throw new StorageException(e);
         }
         try {
@@ -99,6 +123,10 @@ public class FileConversionRequestService {
                         RemoveObjectArgs.builder()
                                 .bucket(bucket)
                                 .object(newFileName)
+                                .build());
+                minioClient.removeBucket(
+                        RemoveBucketArgs.builder()
+                                .bucket(bucket)
                                 .build());
             } catch (Exception e1) {
                 log.error("Не удалось удалить файл", e1);

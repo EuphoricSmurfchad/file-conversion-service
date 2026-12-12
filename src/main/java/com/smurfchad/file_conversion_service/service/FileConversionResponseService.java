@@ -10,8 +10,8 @@ import org.springframework.stereotype.Service;
 import com.smurfchad.file_conversion_service.db.entity.EventStatus;
 import com.smurfchad.file_conversion_service.db.entity.OutboxEvent;
 import com.smurfchad.file_conversion_service.db.repository.OutboxEventRepository;
-import com.smurfchad.file_conversion_service.event.FileConversionFailEvent;
-import com.smurfchad.file_conversion_service.event.FileConversionSuccessEvent;
+
+import com.smurfchad.file_conversion_service.event.FileConversionResponseEvent;
 import com.smurfchad.file_conversion_service.producer.FileConversionResponseProducer;
 
 import jakarta.transaction.Transactional;
@@ -46,23 +46,18 @@ public class FileConversionResponseService {
             return;
         }
         List<OutboxEvent> processedEvents = events.stream()
-                .peek(event -> dispatchEvent(event))
+                .peek(this::dispatchEvent)
                 .peek(event -> event.setPublishedAt(LocalDateTime.now()))
                 .toList();
         repository.saveAll(processedEvents);
     }
 
-    private void dispatchEvent(OutboxEvent event) {
-        if (event.getEventStatus().equals(EventStatus.SUCCESS)) {
-            producer.send(new FileConversionSuccessEvent(
-                    event.getOutboxId(),
-                    event.getEventId(),
-                    event.getUrl()));
-        } else {
-            producer.send(new FileConversionFailEvent(
-                    event.getOutboxId(),
-                    event.getEventId()));
-        }
+    private void dispatchEvent(OutboxEvent event){
+        producer.send(new FileConversionResponseEvent(
+            event.getEventId(),
+            event.getUrl(),
+            event.getEventStatus().equals(EventStatus.SUCCESS)
+        ));
     }
 
 }

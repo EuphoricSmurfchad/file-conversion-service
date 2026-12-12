@@ -8,8 +8,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
 
-import com.smurfchad.file_conversion_service.event.FileConversionFailEvent;
-import com.smurfchad.file_conversion_service.event.FileConversionSuccessEvent;
+import com.smurfchad.file_conversion_service.event.FileConversionResponseEvent;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -26,11 +25,7 @@ public class FileConversionResponseProducer {
         this.topicName = topicName;
     }
 
-    public CompletableFuture<SendResult<String, Object>> send(FileConversionSuccessEvent event) {
-        return send(event.eventId(), event, topicName);
-    }
-
-    public CompletableFuture<SendResult<String, Object>> send(FileConversionFailEvent event) {
+    public CompletableFuture<SendResult<String, Object>> send(FileConversionResponseEvent event) {
         return send(event.eventId(), event, topicName);
     }
 

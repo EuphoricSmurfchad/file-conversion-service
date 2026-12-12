@@ -113,14 +113,6 @@ public class FileConversionRequestService {
                 log.error("Не удалось удалить объект {}/{}", bucket, object, e);
             }
         }
-        try {
-            minioClient.removeBucket(
-                    RemoveBucketArgs.builder()
-                            .bucket(bucket)
-                            .build());
-        } catch (Exception e) {
-            log.error("Не удалось удалить бакет {}", bucket, e);
-        }
     }
 
     @Transactional
